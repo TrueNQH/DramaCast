@@ -25,6 +25,14 @@ export const cardSchema = z.object({
   versus: versusSchema.nullable().optional(),
 });
 
+// "montage" template: scene role and the lines drawn over the full-screen clip.
+export const overlaySchema = z.object({
+  beat: z.enum(["hook", "point", "normal", "cta"]),
+  quote: z.string(),
+  reply: z.string(),
+  tags: z.array(z.string()),
+});
+
 export const segmentSchema = z.object({
   id: z.number(),
   platform: z.enum(["twitter", "reddit", "xiaohongshu", "youtube", "narrator"]),
@@ -42,11 +50,12 @@ export const segmentSchema = z.object({
   mediaType: z.enum(["image", "video"]).nullable().optional(),
   mediaDurationInSeconds: z.number().nullable().optional(),
   card: cardSchema.nullable().optional(),
+  overlay: overlaySchema.nullable().optional(),
 });
 
 export const videoPropsSchema = z.object({
   jobId: z.string(),
-  template: z.enum(["social", "news", "story", "techcards"]).default("social"),
+  template: z.enum(["social", "news", "story", "techcards", "montage"]).default("social"),
   topicTitle: z.string(),
   topicHighlight: z.string().default(""),
   brandName: z.string().default("DRAMACAST"),
@@ -66,5 +75,6 @@ export const videoPropsSchema = z.object({
 
 export type Subtitle = z.infer<typeof subtitleSchema>;
 export type Card = z.infer<typeof cardSchema>;
+export type Overlay = z.infer<typeof overlaySchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 export type VideoProps = z.infer<typeof videoPropsSchema>;

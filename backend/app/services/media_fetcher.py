@@ -8,10 +8,13 @@ Sources, in order:
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
 import random
+import shutil
+import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +22,7 @@ from pathlib import Path
 import httpx
 from mutagen.mp4 import MP4
 
-from app.config import BACKEND_DIR, GAMEPLAY_DIR, LOCAL_BROLL_DIR, OPENVERSE_FALLBACK, PIXABAY_API_KEY
+from app.config import BACKEND_DIR, GAMEPLAY_DIR, LOCAL_BROLL_DIR, OPENVERSE_FALLBACK, PIXABAY_API_KEY, REMOTION_DIR
 
 log = logging.getLogger(__name__)
 
@@ -48,10 +51,44 @@ class Media:
     credit: str
 
 
+def _ffmpeg() -> str:
+    """Remotion ships an ffmpeg (with crop/scale/libx264) next to its compositor; else use PATH."""
+    bundled = sorted((REMOTION_DIR / "node_modules" / "@remotion").glob("compositor-*/ffmpeg*"))
+    return str(bundled[0]) if bundled else (shutil.which("ffmpeg") or "ffmpeg")
+
+
+async def fit_portrait(media: Media, seconds: float, width: int = 1080, height: int = 1920) -> Media:
+    """Center-crops a clip to 9:16, scales it to the frame size and cuts it to `seconds`, without audio.
+
+    Pixabay's "medium" rendition is now often 2560x1440: OffthreadVideo then hands Chrome ~14 MB
+    frames, which it refuses when the disk is low ("Failed to fetch .../proxy"). A small
+    pre-cropped clip renders reliably and faster. On failure the original clip is kept.
+    """
+    if media.media_type != "video":
+        return media
+    out = media.path.with_name(f"{media.path.stem}_fit.mp4")
+    # Remotion's ffmpeg build has crop and scale but not setsar / fps (hence -r below).
+    vf = f"crop=w=min(iw\\,ih*{width}/{height}):h=min(ih\\,iw*{height}/{width}),scale={width}:{height}"
+    cmd = [_ffmpeg(), "-v", "error", "-y", "-i", str(media.path), "-t", f"{seconds:.2f}", "-an", "-vf", vf,
+           "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", str(out)]
+    result = await asyncio.to_thread(subprocess.run, cmd, capture_output=True, text=True, errors="replace")
+    if result.returncode != 0 or not out.exists():
+        log.warning("could not fit %s to %dx%d: %s", media.path.name, width, height, result.stderr[-300:])
+        return media
+    media.path.unlink(missing_ok=True)
+    clip = min(seconds, media.duration_in_seconds or seconds)
+    return Media(out, "video", round(clip, 2), media.credit)
+
+
 class MediaFetcher:
     """Keeps track of used items so one job never repeats the same clip."""
 
-    def __init__(self) -> None:
+    def __init__(self, prefer_portrait: bool = False, rank_by_tags: bool = False) -> None:
+        # Full-screen 9:16 templates ("montage") lose most of a landscape clip to cropping.
+        self._prefer_portrait = prefer_portrait
+        # Pixabay matches loosely ("couple laughing" -> a father and toddler): pick among the
+        # first page by how many query words the clip's tags contain, live footage only.
+        self._rank_by_tags = rank_by_tags
         self._client = httpx.AsyncClient(
             timeout=60, follow_redirects=True, headers={"User-Agent": "DramaCastStudio/0.1"}
         )
@@ -120,10 +157,29 @@ class MediaFetcher:
     async def _pixabay_video(self, query: str, out_stem: Path, min_seconds: float) -> Media | None:
         if not PIXABAY_API_KEY:
             return None
-        data = await self._search(PIXABAY_VIDEOS, {"key": PIXABAY_API_KEY, "q": query[:100], "per_page": 20, "safesearch": "true"})
-        # Among the most relevant hits, prefer clips long enough to avoid visible looping.
-        hits = [h for h in data.get("hits", []) if f"pv{h['id']}" not in self._used][:5]
-        hits.sort(key=lambda h: h["duration"] < min_seconds)
+        params = {"key": PIXABAY_API_KEY, "q": query[:100], "per_page": 20, "safesearch": "true"}
+        if self._rank_by_tags:
+            params["video_type"] = "film"  # no animations / motion graphics
+        data = await self._search(PIXABAY_VIDEOS, params)
+        hits = [h for h in data.get("hits", []) if f"pv{h['id']}" not in self._used]
+        if not self._rank_by_tags:
+            hits = hits[:5]  # among the most relevant hits ...
+
+        def landscape(h: dict) -> bool:
+            v = h["videos"].get("medium") or {}
+            return self._prefer_portrait and v.get("height", 0) <= v.get("width", 0)
+
+        words = query.lower().split()
+
+        def missing_words(h: dict) -> int:
+            if not self._rank_by_tags:
+                return 0
+            tag_words = {t for tag in h.get("tags", "").lower().split(",") for t in tag.replace("-", " ").split()}
+            # 4-letter prefixes: "smiling" matches "smile", while "man" does not match "woman".
+            return sum(not any(t.startswith(w[:4]) or w.startswith(t[:4]) for t in tag_words) for w in words)
+
+        # ... prefer clips long enough to avoid visible looping.
+        hits.sort(key=lambda h: (missing_words(h), landscape(h), h["duration"] < min_seconds))
         for hit in hits:
             # "medium" is 1920x1080 (or 1280x720 for old clips) and always present; "large" is often 4K.
             rendition = hit["videos"].get("medium") or hit["videos"].get("small")

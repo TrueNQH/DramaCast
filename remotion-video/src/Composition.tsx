@@ -4,6 +4,7 @@ import { BackgroundMusic } from "./components/BackgroundMusic";
 import { LofiBackground } from "./components/LofiBackground";
 import { SocialCard } from "./components/SocialCard";
 import { SubtitleTrack } from "./components/SubtitleTrack";
+import { MontageComposition } from "./MontageComposition";
 import { NewsComposition } from "./NewsComposition";
 import { StoryComposition } from "./StoryComposition";
 import { TechCardsComposition } from "./TechCardsComposition";
@@ -17,6 +18,8 @@ export const DramaCastComposition: React.FC<VideoProps> = (props) => {
       return <StoryComposition {...props} />;
     case "techcards":
       return <TechCardsComposition {...props} />;
+    case "montage":
+      return <MontageComposition {...props} />;
     default:
       return <SocialComposition {...props} />;
   }

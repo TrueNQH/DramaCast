@@ -9,10 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Platform = Literal["twitter", "reddit", "xiaohongshu", "youtube", "narrator"]
 Sentiment = Literal["neutral", "drama", "healing"]
-Template = Literal["social", "news", "story", "techcards"]
+Template = Literal["social", "news", "story", "techcards", "montage"]
 MediaType = Literal["image", "video"]
 CardType = Literal["hero", "media", "bullets", "versus", "quote", "cta"]
 Winner = Literal["left", "right", ""]
+# "montage" scene role: hook = title over the first clip, point = new list item (flash cut), cta = follow button.
+Beat = Literal["hook", "point", "normal", "cta"]
 
 
 class CamelModel(BaseModel):
@@ -44,6 +46,15 @@ class Card(CamelModel):
     versus: Optional[Versus] = None
 
 
+class Overlay(CamelModel):
+    """'montage' template: what is drawn over the full-screen stock clip."""
+
+    beat: Beat = "normal"
+    quote: str = ""  # her line, white quote box
+    reply: str = ""  # his line, pink chat window
+    tags: list[str] = Field(default_factory=list)  # tilted reaction words, e.g. "Nhạt nhẽo?"
+
+
 class Segment(CamelModel):
     id: int
     platform: Platform = "narrator"
@@ -61,6 +72,7 @@ class Segment(CamelModel):
     media_type: Optional[MediaType] = Field(None, alias="mediaType")
     media_duration_in_seconds: Optional[float] = Field(None, alias="mediaDurationInSeconds")
     card: Optional[Card] = None
+    overlay: Optional[Overlay] = None
 
 
 class VideoProps(CamelModel):

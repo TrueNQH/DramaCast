@@ -51,13 +51,16 @@ class Timed:
         self.end_ms: int | None = None
 
 
-async def synthesize_script(narrations: list[str], out_dir: Path) -> list[tuple[Path, float, list[Timed]]]:
-    """Returns, per narration, (wav path, duration in seconds, words timed relative to that wav)."""
+async def synthesize_script(
+    narrations: list[str], out_dir: Path, voice: str | None = None, style: str | None = None
+) -> list[tuple[Path, float, list[Timed]]]:
+    """Returns, per narration, (wav path, duration in seconds, words timed relative to that wav).
+    voice / style default to GEMINI_TTS_VOICE / GEMINI_TTS_STYLE."""
     if not GEMINI_API_KEY or not GROQ_API_KEY:
         raise RuntimeError("GEMINI_API_KEY and GROQ_API_KEY are both required for TTS_ENGINE=gemini")
     narrations = [unicodedata.normalize("NFC", n) for n in narrations]
     async with httpx.AsyncClient(timeout=300) as client:
-        audio = await _tts(client, SEGMENT_BREAK.join(narrations))
+        audio = await _tts(client, SEGMENT_BREAK.join(narrations), voice or GEMINI_TTS_VOICE, style or GEMINI_TTS_STYLE)
         words = await _transcribe(client, audio)
 
     per_segment = [_tokenize(n) for n in narrations]
@@ -95,8 +98,8 @@ async def synthesize_script(narrations: list[str], out_dir: Path) -> list[tuple[
     return results
 
 
-async def _tts(client: httpx.AsyncClient, transcript: str) -> bytes:
-    key = hashlib.sha1(f"{GEMINI_TTS_MODEL}|{GEMINI_TTS_VOICE}|{GEMINI_TTS_STYLE}|{transcript}".encode()).hexdigest()
+async def _tts(client: httpx.AsyncClient, transcript: str, voice: str, style: str) -> bytes:
+    key = hashlib.sha1(f"{GEMINI_TTS_MODEL}|{voice}|{style}|{transcript}".encode()).hexdigest()
     cached = CACHE_DIR / f"{key}.wav"
     if cached.exists():
         return cached.read_bytes()
@@ -108,11 +111,11 @@ async def _tts(client: httpx.AsyncClient, transcript: str) -> bytes:
             "content": [{
                 "type": "text",
                 "text": transcript,
-                "annotations": [{"type": "speech_metadata", "style": GEMINI_TTS_STYLE}],
+                "annotations": [{"type": "speech_metadata", "style": style}],
             }],
         }],
         "response_format": {"type": "audio"},
-        "generation_config": {"speech_config": [{"voice": GEMINI_TTS_VOICE}]},
+        "generation_config": {"speech_config": [{"voice": voice}]},
     }
     resp = await client.post(INTERACTIONS_URL, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body)
     if resp.status_code != 200:

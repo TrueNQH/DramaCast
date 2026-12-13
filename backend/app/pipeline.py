@@ -16,11 +16,19 @@ import uuid
 from pathlib import Path
 from typing import Callable, NamedTuple
 
-from app.config import BGM_DIR, BGM_VOLUME, OUTPUTS_DIR, PUBLIC_DIR
-from app.schemas import Card, Segment, Template, VideoProps, frames_for
+from app.config import (
+    BGM_DIR,
+    BGM_VOLUME,
+    MONTAGE_EDGE_VOICE,
+    MONTAGE_TTS_STYLE,
+    MONTAGE_TTS_VOICE,
+    OUTPUTS_DIR,
+    PUBLIC_DIR,
+)
+from app.schemas import Card, Overlay, Segment, Template, VideoProps, frames_for
 from app.services import remotion_bridge, scriptwriter, tts_engine
 from app.services.crawler import fetch_posts
-from app.services.media_fetcher import Media, MediaFetcher
+from app.services.media_fetcher import Media, MediaFetcher, fit_portrait
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +38,7 @@ TEMPLATES: dict[str, str] = {
     "story": "Đọc truyện Threads: nền gameplay, thẻ bài đăng mở đầu, các đoạn truyện hiện dần theo lời đọc",
     "techcards": "Bản tin motion graphics: nền pastel, mỗi cảnh một tấm thẻ (chữ lớn, ảnh, gạch đầu dòng, VS, follow)",
     "social": "Radio Lofi: thẻ bài đăng kính mờ trên nền video lặp, phụ đề karaoke",
+    "montage": "Mẹo tâm lý/tán tỉnh dạng list: ghép clip stock Pixabay toàn màn hình, phụ đề từng chữ, khung câu hỏi + khung chat trả lời",
 }
 DEFAULT_BG_VIDEO = "assets/bg_rain_cafe.mp4"
 FPS = 30
@@ -74,7 +83,8 @@ async def run_job(
         script = scriptwriter.Script.model_validate_json(script_file.read_text(encoding="utf-8"))
     else:
         on_progress("crawling")
-        posts = await asyncio.to_thread(fetch_posts, topic, use_mock, mock_file)
+        # montage is advice written from the topic alone, so there is nothing to crawl.
+        posts = [] if template == "montage" else await asyncio.to_thread(fetch_posts, topic, use_mock, mock_file)
         on_progress("writing_script")
         script = await asyncio.to_thread(scriptwriter.write_script, posts, template, topic)
     # Kept so a failed run can be resumed with --script without another LLM call.
@@ -83,13 +93,20 @@ async def run_job(
 
     on_progress("synthesizing")
     job_dir = remotion_bridge.reset_job_dir()
-    subtitle_mode = "word" if template == "social" else "phrase"
+    subtitle_mode = "word" if template in ("social", "montage") else "phrase"
+    voice = (
+        tts_engine.Voice(MONTAGE_TTS_VOICE, MONTAGE_TTS_STYLE, MONTAGE_EDGE_VOICE) if template == "montage" else None
+    )
     segments: list[Segment] = []
     credits: list[str] = []
     background: Media | None = None
     narrations = [part.narration for part in script.segments]
-    tts_results = await tts_engine.synthesize_all(narrations, job_dir, subtitle_mode)
-    fetcher = MediaFetcher() if template in ("news", "story", "techcards") else None
+    tts_results = await tts_engine.synthesize_all(narrations, job_dir, subtitle_mode, voice)
+    fetcher = (
+        MediaFetcher(prefer_portrait=template == "montage", rank_by_tags=template == "montage")
+        if template in ("news", "story", "techcards", "montage")
+        else None
+    )
     try:
         if template == "story":
             total = sum(t.duration_in_seconds for t in tts_results if t)
@@ -102,9 +119,13 @@ async def run_job(
                 continue
             i += 1
             media = None
-            wants_media = template == "news" or (template == "techcards" and part.card and part.card.type == "media")
+            wants_media = template in ("news", "montage") or (
+                template == "techcards" and part.card and part.card.type == "media"
+            )
             if fetcher and wants_media and part.media_query:
                 media = await fetcher.fetch(part.media_query, job_dir / f"media_{i}", tts.duration_in_seconds)
+                if media and template == "montage":
+                    media = await fit_portrait(media, tts.duration_in_seconds + 0.5)
                 if media:
                     credits.append(f"segment {i}: {media.credit}")
             segments.append(
@@ -124,6 +145,9 @@ async def run_job(
                     mediaType=media.media_type if media else None,
                     mediaDurationInSeconds=media.duration_in_seconds if media else None,
                     card=Card.model_validate(part.card.model_dump()) if part.card else None,
+                    overlay=Overlay(beat=part.beat, quote=part.quote, reply=part.reply, tags=part.tags[:2])
+                    if template == "montage"
+                    else None,
                 )
             )
             log.info("segment %d/%d ready", n, len(script.segments))

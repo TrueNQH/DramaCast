@@ -38,6 +38,14 @@ GEMINI_TTS_STYLE = os.getenv(
     "GEMINI_TTS_STYLE",
     "native Vietnamese Gen Z gossip narrator, playful and teasing, lively, speaking fairly rapidly with natural rhythm",
 )
+# "montage" (dating-coach listicle) is narrated by a confident male voice.
+MONTAGE_TTS_VOICE = os.getenv("MONTAGE_TTS_VOICE", "Orus")
+MONTAGE_TTS_STYLE = os.getenv(
+    "MONTAGE_TTS_STYLE",
+    "native Vietnamese male dating coach, confident and warm, a little playful, persuasive, "
+    "clear pauses before the punchlines, speaking at a lively but natural pace",
+)
+MONTAGE_EDGE_VOICE = os.getenv("MONTAGE_EDGE_VOICE", "vi-VN-NamMinhNeural")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "whisper-large-v3")
 

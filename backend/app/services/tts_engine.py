@@ -85,13 +85,25 @@ async def synthesize(text: str, out_path: Path, mode: SubtitleMode = "phrase", v
     return TtsResult(out_path, round(duration, 3), _subtitles(text, words, mode))
 
 
-async def synthesize_all(narrations: list[str], out_dir: Path, mode: SubtitleMode = "phrase") -> list[TtsResult | None]:
+@dataclass
+class Voice:
+    """Per-template voice override; None fields fall back to the .env defaults."""
+
+    gemini_voice: str | None = None
+    gemini_style: str | None = None
+    edge_voice: str = TTS_VOICE
+
+
+async def synthesize_all(
+    narrations: list[str], out_dir: Path, mode: SubtitleMode = "phrase", voice: Voice | None = None
+) -> list[TtsResult | None]:
     """One result per narration; None marks a segment whose audio could not be produced."""
+    voice = voice or Voice()
     if TTS_ENGINE == "gemini":
         from app.services import gemini_tts
 
         try:
-            parts = await gemini_tts.synthesize_script(narrations, out_dir)
+            parts = await gemini_tts.synthesize_script(narrations, out_dir, voice.gemini_voice, voice.gemini_style)
         except (RuntimeError, httpx.HTTPError, wave.Error) as exc:
             log.warning("Gemini TTS unavailable (%s); falling back to edge-tts", exc)
         else:
@@ -104,7 +116,7 @@ async def synthesize_all(narrations: list[str], out_dir: Path, mode: SubtitleMod
     results: list[TtsResult | None] = []
     for i, text in enumerate(narrations, start=1):
         try:
-            results.append(await synthesize(text, out_dir / f"seg_{i}.mp3", mode))
+            results.append(await synthesize(text, out_dir / f"seg_{i}.mp3", mode, voice.edge_voice))
         except TtsUnavailable:
             if i == 1:
                 raise  # the hook carries the title card; no video without it

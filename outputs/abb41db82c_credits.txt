@@ -1,0 +1,23 @@
+segment 1: Pixabay / u_n92ynpt32e: https://pixabay.com/videos/id-122389/
+segment 2: Pixabay / kurt_BID: https://pixabay.com/videos/id-227112/
+segment 3: Pixabay / adria_moreno: https://pixabay.com/videos/id-209458/
+segment 4: Pixabay / dejika8929: https://pixabay.com/videos/id-202277/
+segment 5: Pixabay / Engin_Akyurt: https://pixabay.com/videos/id-61298/
+segment 6: Pixabay / iddea_photo: https://pixabay.com/videos/id-253537/
+segment 7: Pixabay / technicalhedge: https://pixabay.com/videos/id-88145/
+segment 8: Pixabay / Yasir1120: https://pixabay.com/videos/id-233399/
+segment 9: Pixabay / Yasir1120: https://pixabay.com/videos/id-233390/
+segment 10: Pixabay / u_l60ths3fo3: https://pixabay.com/videos/id-214734/
+segment 11: Pixabay / iddea_photo: https://pixabay.com/videos/id-249400/
+segment 12: Pixabay / xBriantcx: https://pixabay.com/videos/id-301637/
+segment 13: Pixabay / sferrario1968: https://pixabay.com/videos/id-3974/
+segment 14: Pixabay / SamuelFJohanns: https://pixabay.com/videos/id-42408/
+segment 15: Pixabay / OrsonCarte: https://pixabay.com/videos/id-390384/
+segment 16: Pixabay / DespiertaYa: https://pixabay.com/videos/id-272632/
+segment 17: Pixabay / u_ayuc6ef9vb: https://pixabay.com/videos/id-161062/
+segment 18: Pixabay / muhammadabubakar123: https://pixabay.com/videos/id-168213/
+segment 19: Pixabay / Matthias_Groeneveld: https://pixabay.com/videos/id-169562/
+segment 20: Pixabay / discordquin: https://pixabay.com/videos/id-128455/
+segment 21: Pixabay / xBriantcx: https://pixabay.com/videos/id-231762/
+segment 22: Pixabay / FnBTV: https://pixabay.com/videos/id-76888/
+music: Lofi Sunny Cafe by alex-morgan (Pixabay) https://pixabay.com/music/lofi-lofi-sunny-cafe-568156/

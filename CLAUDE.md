@@ -42,6 +42,7 @@ An automated 9:16 vertical video generation pipeline that:
 - `remotion-video/src/components/news/` : `BrollMedia` (Ken Burns image/clip), `TitleCard` (opening hook card), `NewsSubtitle` (phrase captions)
 - `remotion-video/src/StoryComposition.tsx` + `components/story/` : `story` template (gameplay background, `ThreadsPostCard` hook, `StoryTextBox` paragraphs revealed phrase by phrase, paged at ~380 chars)
 - `remotion-video/src/TechCardsComposition.tsx` + `components/techcards/` : `techcards` template (`Chrome`: pastel background, brand header, source pill; `Cards`: hero / media / bullets / versus / quote / cta; `motion.ts`: blur-in / pop helpers)
+- `remotion-video/src/MontageComposition.tsx` + `components/montage/` : `montage` template (full-screen Pixabay clip per sentence; `HookTitle`, `WordCaption`, `QuoteBox`, `ChatWindow`, `TagPops`, `FollowCta`; `text.tsx` has the outlined-text helper and `lineStartMs`)
 - `remotion-video/public/assets/gameplay/` : optional local background clips for `story` (else a Pixabay satisfying/parkour clip)
 - `remotion-video/public/assets/bgm/` : Lofi BGM tracks (Pixabay Music) + `credits.json`; one is picked at random per job, played by `components/BackgroundMusic.tsx` (loop, 1s fade-in, 1.5s fade-out)
 - `remotion-video/public/assets/` : Static Lofi `.mp4` loops, `.mp3` BGM tracks, and custom fonts (`Be Vietnam Pro`)
@@ -51,7 +52,7 @@ An automated 9:16 vertical video generation pipeline that:
 ## 4. Shared Data Contract (`inputProps.json` Schema)
 Both Python (`schemas.py`) and TypeScript (`src/types/schema.ts`) MUST strictly adhere to this JSON contract:
 - `jobId`: string
-- `template`: `"social"` | `"news"` | `"story"` | `"techcards"` (Default: `"social"`; `Composition.tsx` dispatches on it)
+- `template`: `"social"` | `"news"` | `"story"` | `"techcards"` | `"montage"` (Default: `"social"`; `Composition.tsx` dispatches on it)
 - `topicTitle`: string (Main hook header shown at top badge / news title card)
 - `topicHighlight`: string (Exact substring of `topicTitle` drawn in `brandColor` on the news title card; may be `""`)
 - `brandName`: string (Default: `"DRAMACAST"`; news title card + watermark)
@@ -80,6 +81,7 @@ Both Python (`schemas.py`) and TypeScript (`src/types/schema.ts`) MUST strictly 
   - `mediaType`: `"image"` | `"video"` | null
   - `mediaDurationInSeconds`: number | null (clip length, used to `<Loop>` short clips)
   - `card`: object | null (`techcards` only): `{ type: "hero"|"media"|"bullets"|"versus"|"quote"|"cta", kicker, headline, subline, items: string[], versus: { leftLabel, leftText, rightLabel, rightText, winner: "left"|"right"|"" } | null }`
+  - `overlay`: object | null (`montage` only): `{ beat: "hook"|"point"|"normal"|"cta", quote: string, reply: string, tags: string[] }`
 
 ## 5. Key Implementation Rules for Claude Code
 1. **Per-Segment Audio & Sync (`tts_engine.py`):**
@@ -109,3 +111,4 @@ Reference style: vertical news explainer. Layout at 1080x1920:
 - Each template has its own LLM prompt in `scriptwriter.PROMPTS` and minimum segment count in `MIN_SEGMENTS`.
 - `story` (reference: Threads story-reading videos): first-person confession, 8-14 paragraphs. Segment 1 narration = `topicTitle`, shown as a Threads post (`authorName` = username, `authorHandle` = community, `likesCount`). Later segments are paragraphs in a dark panel over a looping gameplay clip; the current paragraph appears phrase by phrase from its `subtitles`.
 - `techcards` (reference: pastel tech-news motion graphics): every segment carries a `card`; first is `hero`, last is `cta` (follow-the-channel card + question), at least two `media` cards (only these fetch Pixabay media via `media_query`) and one `bullets`/`versus`. Cards blur in with staggered springs and fade out over the last 6 frames.
+- `montage` (reference: Vietnamese dating-coach listicle reels, "3 câu cô ấy hỏi để thử bạn"): advice written from the topic alone (no crawl), 16-26 one-sentence segments, each with an English `media_query` for a full-screen Pixabay clip (portrait clips preferred), hard cuts, light-leak flash + punch-in on `point` beats. Structure: `hook` (`topicTitle` in yellow condensed caps, `topicHighlight` red) -> stakes (`tags` = tilted reaction words) -> 3x [`point` with her `quote` in a white quote box -> wrong answer -> meaning -> his `reply` in a pink chat window that types out -> why it works] -> mid-video comment question -> summary -> `cta` (follow button clicked by a hand cursor). Captions are word-level, one pink word at a time. `quote`/`reply` must be verbatim substrings of the narration (they pop in when spoken, via `lineStartMs`). Narrated by a male Gemini voice (`MONTAGE_TTS_VOICE`, default `Orus`; edge fallback `vi-VN-NamMinhNeural`). Run: `python -m app.pipeline --template montage --topic "..."`.

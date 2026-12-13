@@ -16,7 +16,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.config import LLM_API_KEY, LLM_BASE_URL, LLM_JSON_MODE, LLM_MODEL
-from app.schemas import CardType, Platform, Sentiment, Template, Winner
+from app.schemas import Beat, CardType, Platform, Sentiment, Template, Winner
 from app.services.crawler import RawPost
 
 log = logging.getLogger(__name__)
@@ -59,6 +59,11 @@ class ScriptSegment(BaseModel):
     narration: str
     media_query: str = ""
     card: ScriptCard | None = None  # "techcards" only
+    # "montage" only: scene role and the lines drawn over the clip.
+    beat: Beat = "normal"
+    quote: str = ""
+    reply: str = ""
+    tags: list[str] = []
 
 
 class Script(BaseModel):
@@ -172,15 +177,75 @@ Cấu trúc:
 {OUTPUT_RULES}
 Với template này mỗi segment có thêm trường "card" như mô tả ở trên."""
 
-PROMPTS: dict[str, str] = {"social": SOCIAL_PROMPT, "news": NEWS_PROMPT, "story": STORY_PROMPT, "techcards": TECHCARDS_PROMPT}
+# Reference: Vietnamese "dating coach" listicle reels -- full-screen stock clips cut every few seconds,
+# one word of caption at a time, her line in a quote box, his answer in a pink chat window.
+MONTAGE_PROMPT = """Bạn là biên kịch kênh video dọc tiếng Việt về tâm lý tình yêu, giao tiếp và ứng xử, dạng "list N tình huống":
+hình là các clip stock (người thật) đổi liên tục, giọng nam đọc như một người anh từng trải đang mách nước cho anh em.
+Viết kịch bản khoảng 65-85 giây về chủ đề được giao.
+
+Giọng văn:
+- Tự tin, ấm, hơi lém, xưng "bạn"/"anh em"; câu ngắn, nhịp nhanh, có cài cắm bất ngờ để giữ người xem.
+- Mỗi tình huống gồm: câu cô ấy nói hoặc hỏi -> cách trả lời SAI hay gặp -> ý nghĩa thật phía sau -> câu trả lời ĐÚNG (lời thoại mẫu của chàng trai) -> vì sao câu đó ăn điểm.
+- Lời khuyên lành mạnh: tôn trọng, chân thành, tự tin, hài hước. KHÔNG dạy thao túng, ép buộc, nói dối, PUA;
+  không hạ thấp phụ nữ hay đàn ông; không nội dung 18+.
+- Lời thoại mẫu phải tự nhiên như người Việt nói ngoài đời, dí dỏm, ngắn (dưới 110 ký tự).
+  Trong lời thoại (quote và reply) hai nhân vật xưng hô "anh" - "em" nhất quán, KHÔNG dùng "bạn" hay "mình" trong lời thoại;
+  lời dẫn của người kể vẫn gọi người xem là "bạn"/"anh em".
+  quote và reply là lời nói TRỰC TIẾP (không viết "nàng hỏi anh có..."), viết hoa chữ đầu, câu hỏi có dấu ?;
+  trong narration đặt lời thoại sau dấu hai chấm, ví dụ "Thứ nhất, cô ấy hỏi: Anh có nhiều mối lắm đúng không?".
+
+Cấu trúc (18 đến 26 segment, mỗi segment là MỘT cảnh, narration 1 câu hoặc 2 câu rất ngắn, tối đa 22 từ):
+1. Segment 1, beat "hook": câu mở giật gân đọc lên (ví dụ "Con gái mà buột miệng nói 3 câu này, đừng ngây thơ tưởng họ nói đùa nhé.").
+2. 1-2 segment đặt cược: vì sao trả lời sai là toang. Có thể điền tags là 1-2 từ phán xét ngắn hiện nghiêng trên màn hình (ví dụ ["Nhạt nhẽo?", "Kém bản lĩnh?"]).
+3. Mỗi tình huống (đúng 3 tình huống, trừ khi chủ đề yêu cầu số khác):
+   - segment beat "point": narration mở bằng "Thứ nhất,"/"Thứ hai,"/"Và câu thứ ba," rồi đọc câu của cô ấy; quote = câu của cô ấy CHÉP NGUYÊN VĂN từ narration.
+   - 1 segment cách trả lời sai (có thể kèm tags), 1 segment giải mã ý nghĩa.
+   - segment câu trả lời đúng: narration dẫn vào rồi đọc lời thoại, ví dụ "Hãy tự tin đáp lại, anh thà độc thân chất lượng chứ không yêu bừa cho có.";
+     reply = lời thoại của chàng trai CHÉP NGUYÊN VĂN từ narration (không gồm câu dẫn). Có thể chia lời thoại dài thành 2 segment liên tiếp, mỗi segment một reply.
+   - 1 segment giải thích vì sao câu đó ăn điểm.
+4. Sau tình huống thứ hai: 1 segment hỏi người xem để kéo bình luận (có dấu ?), ví dụ "Anh em đã từng bị hỏi câu này chưa? Bình luận cho tôi biết nhé!".
+5. 2 segment tóm lại bài học, câu chốt có vần điệu hoặc đối xứng.
+6. Segment cuối, beat "cta": kêu gọi bấm theo dõi kênh để nhận thêm bí kíp.
+
+Các trường:
+- topic_title: dòng chữ hook to ở giữa màn hình cảnh đầu, 35-70 ký tự, khác câu đọc, giật tít (ví dụ "Bị hỏi 3 câu này: trả lời sai là vào thẳng friendzone!").
+- topic_highlight: cụm 1-4 từ CHÉP NGUYÊN VĂN từ topic_title, phần gây sốc nhất (sẽ tô đỏ), ví dụ "trả lời sai".
+- beat: "hook" (chỉ segment 1) | "point" (mở mỗi tình huống) | "cta" (chỉ segment cuối) | "normal".
+- quote, reply: chuỗi rỗng nếu segment không có; không thêm ngoặc kép.
+- tags: [] nếu không có; tối đa 2 phần tử, mỗi phần tử dưới 16 ký tự. Chỉ dùng ở 2-4 segment trong cả video.
+- media_query: 2-3 từ TIẾNG ANH thông dụng (đúng kiểu tag trên Pixabay) mô tả một cảnh quay người thật: chủ thể + hành động hoặc chủ thể + bối cảnh,
+  ví dụ "woman smiling", "man texting phone", "couple walking", "man thinking", "woman drinking coffee", "couple cafe".
+  Chủ thể luôn là từ đầu tiên: woman, man, girl, boy, couple, friends. Hành động/bối cảnh chọn từ phổ biến (smiling, laughing, texting,
+  talking, thinking, walking, hugging, sad, bored, nervous, cafe, park, street, restaurant, sofa); KHÔNG trạng từ (nervously, slowly, carefully).
+  Segment có quote thì dùng cảnh cô gái; segment có reply thì dùng cảnh chàng trai; các cảnh khác đa dạng (cặp đôi, hẹn hò, nhắn tin, phản ứng).
+  KHÔNG tên riêng, không khái niệm trừu tượng, không từ chỉ góc máy; mỗi segment một media_query khác nhau.
+
+Chỉ trả về MỘT object JSON hợp lệ, không markdown, không giải thích, đúng cấu trúc:
+{"topic_title": str, "topic_highlight": str,
+"segments": [{"beat": "hook"|"point"|"normal"|"cta", "narration": str, "quote": str, "reply": str, "tags": [str], "media_query": str}]}
+narration chỉ là chữ thuần để đọc TTS: không emoji, không hashtag, không ký hiệu, không ngoặc kép, có dấu câu đầy đủ, 100% tiếng Việt
+(từ mượn quen thuộc như friendzone, crush, test vẫn được)."""
+
+PROMPTS: dict[str, str] = {
+    "social": SOCIAL_PROMPT,
+    "news": NEWS_PROMPT,
+    "story": STORY_PROMPT,
+    "techcards": TECHCARDS_PROMPT,
+    "montage": MONTAGE_PROMPT,
+}
 
 
 def write_script(posts: list[RawPost], template: Template, topic_hint: str = "") -> Script:
     system = PROMPTS[template]
-    payload = json.dumps([p.model_dump() for p in posts], ensure_ascii=False, indent=2)
+    if posts:
+        payload = json.dumps([p.model_dump() for p in posts], ensure_ascii=False, indent=2)
+        user = f"Chủ đề gợi ý: {topic_hint or '(tự chọn từ dữ liệu)'}\n\nDữ liệu crawl:\n{payload}"
+    else:
+        # "montage" writes advice from the topic alone; nothing is crawled.
+        user = f"Chủ đề: {topic_hint}"
     base = [
         {"role": "system", "content": system},
-        {"role": "user", "content": f"Chủ đề gợi ý: {topic_hint or '(tự chọn từ dữ liệu)'}\n\nDữ liệu crawl:\n{payload}"},
+        {"role": "user", "content": user},
     ]
     messages = base
 
@@ -204,7 +269,8 @@ def write_script(posts: list[RawPost], template: Template, topic_hint: str = "")
                 log.warning("Script attempt %d invalid: %s", attempt, exc)
                 messages = ask_to_fix(reply, f"JSON không hợp lệ: {exc}. Trả lại toàn bộ JSON đã sửa, không kèm gì khác.")
                 continue
-            _strip_labels(script)
+            if template != "montage":  # montage lines legitimately read "Hãy đáp lại: ..."
+                _strip_labels(script)
             problems = _check(script, template)
             if problems and attempt < MAX_ATTEMPTS:
                 log.warning("Script attempt %d rejected: %s", attempt, "; ".join(problems))
@@ -225,7 +291,36 @@ def _strip_labels(script: Script) -> None:
         seg.narration = LEADING_LABEL.sub("", seg.narration, count=1)
 
 
-MIN_SEGMENTS = {"news": 10, "story": 8, "techcards": 7, "social": 5}
+MIN_SEGMENTS = {"news": 10, "story": 8, "techcards": 7, "social": 5, "montage": 16}
+
+
+def _squash(text: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+
+
+def _check_montage(script: Script) -> list[str]:
+    problems = []
+    segs = script.segments
+    if segs[0].beat != "hook":
+        problems.append('segment 1 phải có beat "hook"')
+    if segs[-1].beat != "cta":
+        problems.append('segment cuối phải có beat "cta"')
+    if sum(s.beat == "point" for s in segs) < 2:
+        problems.append('cần ít nhất 2 segment beat "point" (mỗi tình huống một segment)')
+    if sum(bool(s.reply) for s in segs) < 2:
+        problems.append("cần ít nhất 2 segment có reply (lời thoại mẫu của chàng trai)")
+    if not any("?" in s.narration for s in segs[1:]):
+        problems.append("cần một segment hỏi người xem để kéo bình luận (có dấu ?)")
+    if not script.topic_highlight or script.topic_highlight not in script.topic_title:
+        problems.append("topic_highlight phải là một cụm 1-4 từ chép nguyên văn từ topic_title")
+    for i, s in enumerate(segs, start=1):
+        for field in ("quote", "reply"):
+            line = getattr(s, field)
+            if line and _squash(line) not in _squash(s.narration):
+                problems.append(f"segment {i}: {field} phải chép nguyên văn một đoạn trong narration của chính segment đó")
+        if not s.media_query:
+            problems.append(f"segment {i}: thiếu media_query")
+    return problems
 
 
 def _check(script: Script, template: Template) -> list[str]:
@@ -233,6 +328,8 @@ def _check(script: Script, template: Template) -> list[str]:
     segs = script.segments
     if len(segs) < MIN_SEGMENTS[template]:
         problems.append(f"cần ít nhất {MIN_SEGMENTS[template]} segment, hiện có {len(segs)}")
+    if template == "montage":
+        return problems + (_check_montage(script) if segs else [])
     if template == "news" and (not script.topic_highlight or script.topic_highlight not in script.topic_title):
         problems.append("topic_highlight phải là một cụm 2-5 từ chép nguyên văn từ topic_title")
     if segs and "?" not in segs[-1].narration:
