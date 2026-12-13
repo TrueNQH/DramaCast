@@ -16,7 +16,19 @@ import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.config import LLM_API_KEY, LLM_BASE_URL, LLM_JSON_MODE, LLM_MODEL
-from app.schemas import Beat, CardType, Platform, Sentiment, Template, Winner
+from app.schemas import (
+    Beat,
+    CardType,
+    Mood,
+    Platform,
+    Pose,
+    SceneKind,
+    Sentiment,
+    Setting,
+    Speaker,
+    Template,
+    Winner,
+)
 from app.services.crawler import RawPost
 
 log = logging.getLogger(__name__)
@@ -47,6 +59,36 @@ class ScriptCard(BaseModel):
     versus: ScriptVersus | None = None
 
 
+class ScriptActor(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    pose: Pose = "stand"
+    mood: Mood = "neutral"
+
+
+class ScriptLine(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    speaker: Speaker
+    text: str
+
+
+class ScriptScene(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    kind: SceneKind = "signal"
+    point: int = 0
+    point_count: int = 5
+    point_title: str = ""
+    setting: Setting = "paper"
+    boy: ScriptActor | None = None
+    girl: ScriptActor | None = None
+    bubble: ScriptLine | None = None
+    chat: list[ScriptLine] = []
+    sticker: str = ""
+    tip: str = ""
+
+
 class ScriptSegment(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -64,6 +106,7 @@ class ScriptSegment(BaseModel):
     quote: str = ""
     reply: str = ""
     tags: list[str] = []
+    scene: ScriptScene | None = None  # "stickman" only
 
 
 class Script(BaseModel):
@@ -226,12 +269,47 @@ Chỉ trả về MỘT object JSON hợp lệ, không markdown, không giải th
 narration chỉ là chữ thuần để đọc TTS: không emoji, không hashtag, không ký hiệu, không ngoặc kép, có dấu câu đầy đủ, 100% tiếng Việt
 (từ mượn quen thuộc như friendzone, crush, test vẫn được)."""
 
+STICKMAN_PROMPT = f"""Bạn là biên kịch kênh video dọc hoạt hình người que (stickman) kiểu "list N câu/N tín hiệu"
+về tâm lý, tình cảm, kỹ năng sống, bằng tiếng Việt. Người dẫn là một chị gái ấm áp, hơi tinh nghịch, nói với người xem
+như với em trai/em gái. Mỗi cảnh là một khung hình minh hoạ với hai nhân vật người que (một bạn nam, một bạn nữ).
+Dựa trên các bài đăng dưới đây (hoặc chủ đề gợi ý nếu dữ liệu ít), viết kịch bản khoảng 60-90 giây.
+
+Giọng văn: gần gũi, hài nhẹ, có ví dụ đời thường cụ thể; lời khuyên lành mạnh, tôn trọng cả hai phía
+(không thao túng, không "chiêu cua gái", không quy chụp giới tính; nhắc rằng mỗi người mỗi khác).
+
+Cấu trúc:
+- Chọn N = 3 đến 5 ý (point). Segment 1 là hook (kind "hook", point 0), nhắc trước một ý gây tò mò ("câu số 4 dễ trượt nhất").
+- Mỗi ý gồm 2 segment: kind "signal" (nêu câu nói/tín hiệu và ý thật phía sau) rồi kind "tip" (nên làm gì, kèm ví dụ câu nói cụ thể).
+  Cả hai segment của một ý có cùng point (1..N), cùng point_title và cùng setting.
+- Có thể thêm 1 segment kind "tip" point 0 tóm lại. Segment cuối kind "cta", point 0: hỏi người xem câu số mấy + mời theo dõi kênh; narration có dấu ?.
+- 9 đến 14 segment, narration 1-3 câu mỗi segment. narration của segment signal mở đầu bằng "Câu một:", "Câu hai:"... rồi câu nói.
+- Mỗi segment có trường "scene":
+  {{"kind": "hook"|"signal"|"tip"|"cta", "point": int, "point_count": N, "point_title": str,
+    "setting": "paper"|"bedroom"|"cafe"|"park"|"street_night"|"sunset",
+    "boy": {{"pose": P, "mood": M}} hoặc null, "girl": {{"pose": P, "mood": M}} hoặc null,
+    "bubble": {{"speaker": "boy"|"girl", "text": str}} hoặc null,
+    "chat": [{{"speaker": "boy"|"girl", "text": str}}], "sticker": str, "tip": str}}
+  P là một trong: stand, wave, phone, think, talk, shrug, cheer, slump, point, cross, heart.
+  M là một trong: happy, neutral, sad, surprised, shy, annoyed, love, nervous.
+- point_title: câu nói/tín hiệu ngắn trong ngoặc kép, dưới 34 ký tự, ví dụ "“Sao cũng được”". Hook và cta để "".
+- setting: mỗi ý một bối cảnh khác nhau; hook/cta thường "paper" hoặc "bedroom".
+- chat: 0-4 tin nhắn ngắn (dưới 40 ký tự) mô phỏng đoạn chat điện thoại; khi có chat thì bubble là null, tip là "".
+- bubble: lời thoại ngắn (dưới 60 ký tự) của một nhân vật. tip: lời khuyên chữ ngắn (dưới 80 ký tự), chỉ có ở kind "tip".
+- sticker: nhãn dán 2-5 từ, ví dụ "Bẫy kinh điển", "Tín hiệu xanh"; có thể "".
+- Chữ trên màn hình là chữ ngắn để đọc lướt, KHÔNG chép nguyên narration.
+- topic_title: tiêu đề 30-60 ký tự hiện ở hook; topic_highlight: cụm 1-4 từ CHÉP NGUYÊN VĂN từ topic_title (tô đậm); source_label: "".
+- platform luôn "narrator"; author_name, author_handle, card_content, likes_count, media_query là chuỗi rỗng.
+
+{OUTPUT_RULES}
+Với template này mỗi segment có thêm trường "scene" như mô tả ở trên."""
+
 PROMPTS: dict[str, str] = {
     "social": SOCIAL_PROMPT,
     "news": NEWS_PROMPT,
     "story": STORY_PROMPT,
     "techcards": TECHCARDS_PROMPT,
     "montage": MONTAGE_PROMPT,
+    "stickman": STICKMAN_PROMPT,
 }
 
 
@@ -291,7 +369,7 @@ def _strip_labels(script: Script) -> None:
         seg.narration = LEADING_LABEL.sub("", seg.narration, count=1)
 
 
-MIN_SEGMENTS = {"news": 10, "story": 8, "techcards": 7, "social": 5, "montage": 16}
+MIN_SEGMENTS = {"news": 10, "story": 8, "techcards": 7, "social": 5, "montage": 16, "stickman": 8}
 
 
 def _squash(text: str) -> str:
@@ -346,6 +424,16 @@ def _check(script: Script, template: Template) -> list[str]:
                 problems.append('card "media" phải có media_query')
             if any(s.card.type == "versus" and not s.card.versus for s in segs):
                 problems.append('card "versus" phải có trường versus')
+    if template == "stickman" and segs:
+        if any(s.scene is None for s in segs):
+            problems.append("mọi segment phải có trường scene")
+        else:
+            if segs[0].scene.kind != "hook":
+                problems.append('segment 1 phải là scene kind "hook"')
+            if segs[-1].scene.kind != "cta":
+                problems.append('segment cuối phải là scene kind "cta"')
+            if not any(s.scene.kind == "tip" and s.scene.tip for s in segs):
+                problems.append('cần ít nhất một scene kind "tip" có trường tip')
     return problems
 
 

@@ -1,0 +1,448 @@
+{
+  "topic_title": "5 câu con gái hay nói, nhưng ý thật lại khác",
+  "topic_highlight": "ý thật",
+  "source_label": "",
+  "segments": [
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Năm câu con gái hay nói khi nhắn tin với con trai, nghe thì bình thường, nhưng ý thật lại khác hẳn. Câu số bốn là câu các bạn nam trượt nhiều nhất.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "hook",
+        "point": 0,
+        "point_count": 5,
+        "point_title": "",
+        "setting": "bedroom",
+        "boy": {
+          "pose": "phone",
+          "mood": "nervous"
+        },
+        "girl": {
+          "pose": "phone",
+          "mood": "shy"
+        },
+        "bubble": null,
+        "chat": [],
+        "sticker": "Câu 4 dễ trượt nhất",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Câu một: sao cũng được. Nghe thì dễ tính, nhưng thật ra cô ấy đang chờ xem bạn có nhớ cô ấy thích gì hay không.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "signal",
+        "point": 1,
+        "point_count": 5,
+        "point_title": "“Sao cũng được”",
+        "setting": "cafe",
+        "boy": {
+          "pose": "phone",
+          "mood": "neutral"
+        },
+        "girl": {
+          "pose": "phone",
+          "mood": "neutral"
+        },
+        "bubble": null,
+        "chat": [
+          {
+            "speaker": "boy",
+            "text": "Tối nay mình ăn gì nè?"
+          },
+          {
+            "speaker": "girl",
+            "text": "Sao cũng được"
+          },
+          {
+            "speaker": "boy",
+            "text": "Vậy... ăn gì cũng được hả?"
+          }
+        ],
+        "sticker": "Bẫy kinh điển",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Đừng hỏi lại câu đó lần nữa. Hãy đưa ra hai lựa chọn cụ thể, ví dụ lẩu nấm, hay quán bún chả hôm trước em khen. Nhớ được chi tiết nhỏ là ghi điểm lớn.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 1,
+        "point_count": 5,
+        "point_title": "“Sao cũng được”",
+        "setting": "cafe",
+        "boy": {
+          "pose": "talk",
+          "mood": "happy"
+        },
+        "girl": {
+          "pose": "stand",
+          "mood": "love"
+        },
+        "bubble": {
+          "speaker": "boy",
+          "text": "Lẩu nấm, hay bún chả quán hôm trước em khen?"
+        },
+        "chat": [],
+        "sticker": "",
+        "tip": "Đưa ra 2 lựa chọn cụ thể, dựa trên điều cô ấy từng kể."
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Câu hai: hôm nay em mệt quá. Lúc này cô ấy cần một người nghe, chứ chưa cần một chuyên gia sửa lỗi cuộc đời.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "signal",
+        "point": 2,
+        "point_count": 5,
+        "point_title": "“Hôm nay em mệt quá”",
+        "setting": "park",
+        "boy": {
+          "pose": "point",
+          "mood": "neutral"
+        },
+        "girl": {
+          "pose": "slump",
+          "mood": "sad"
+        },
+        "bubble": {
+          "speaker": "girl",
+          "text": "Sếp mắng, xe lại hỏng, mệt ghê..."
+        },
+        "chat": [],
+        "sticker": "Đừng vội sửa",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Nếu bạn lao vào phân tích, khuyên nghỉ việc ngay, cô ấy sẽ thấy hụt hẫng. Hãy hỏi một câu: em muốn anh nghe, hay muốn anh góp ý? Rồi im lặng mà nghe cho thật.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 2,
+        "point_count": 5,
+        "point_title": "“Hôm nay em mệt quá”",
+        "setting": "park",
+        "boy": {
+          "pose": "stand",
+          "mood": "shy"
+        },
+        "girl": {
+          "pose": "stand",
+          "mood": "happy"
+        },
+        "bubble": {
+          "speaker": "boy",
+          "text": "Em muốn anh nghe, hay muốn anh góp ý?"
+        },
+        "chat": [],
+        "sticker": "",
+        "tip": "Hỏi trước: cô ấy muốn được nghe, hay được góp ý?"
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Câu ba: em ngủ đây. Có thể cô ấy mệt thật, cũng có thể cô ấy muốn dừng cuộc trò chuyện khi nó đang vui. Nhắn dồn thêm mười tin là tự làm mình mất điểm.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "signal",
+        "point": 3,
+        "point_count": 5,
+        "point_title": "“Em ngủ đây”",
+        "setting": "bedroom",
+        "boy": {
+          "pose": "phone",
+          "mood": "nervous"
+        },
+        "girl": {
+          "pose": "phone",
+          "mood": "neutral"
+        },
+        "bubble": null,
+        "chat": [
+          {
+            "speaker": "girl",
+            "text": "Em ngủ đây nha"
+          },
+          {
+            "speaker": "boy",
+            "text": "Ơ còn sớm mà"
+          },
+          {
+            "speaker": "boy",
+            "text": "Nói chuyện tí nữa đi"
+          },
+          {
+            "speaker": "boy",
+            "text": "Alo? Em ơi???"
+          }
+        ],
+        "sticker": "Spam là toang",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Cách đẹp nhất là chúc ngủ ngon, kèm một cái hẹn nhỏ, kiểu mai kể tiếp vụ con mèo nhà em nhé. Cô ấy sẽ đi ngủ với một nụ cười, và mong tin nhắn của bạn vào sáng mai.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 3,
+        "point_count": 5,
+        "point_title": "“Em ngủ đây”",
+        "setting": "bedroom",
+        "boy": {
+          "pose": "wave",
+          "mood": "happy"
+        },
+        "girl": {
+          "pose": "heart",
+          "mood": "love"
+        },
+        "bubble": {
+          "speaker": "boy",
+          "text": "Ngủ ngon nha, mai kể tiếp vụ con mèo nhé!"
+        },
+        "chat": [],
+        "sticker": "",
+        "tip": "Chúc ngủ ngon + hẹn một câu chuyện cho ngày mai."
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Câu bốn, câu dễ trượt nhất: em không sao đâu. Nói bằng giọng lạnh tanh như vậy thì thường là có sao đấy. Cô ấy đang chờ bạn tự nhận ra.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "signal",
+        "point": 4,
+        "point_count": 5,
+        "point_title": "“Em không sao đâu”",
+        "setting": "street_night",
+        "boy": {
+          "pose": "shrug",
+          "mood": "happy"
+        },
+        "girl": {
+          "pose": "cross",
+          "mood": "annoyed"
+        },
+        "bubble": {
+          "speaker": "girl",
+          "text": "Em không sao đâu."
+        },
+        "chat": [],
+        "sticker": "Câu dễ trượt nhất",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Đừng tra khảo kiểu rốt cuộc em giận cái gì. Hãy nói cụ thể: hôm qua anh đến trễ để em đợi lâu, anh xin lỗi. Xin lỗi đúng chỗ còn hơn trăm câu dỗ dành.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 4,
+        "point_count": 5,
+        "point_title": "“Em không sao đâu”",
+        "setting": "street_night",
+        "boy": {
+          "pose": "talk",
+          "mood": "shy"
+        },
+        "girl": {
+          "pose": "stand",
+          "mood": "neutral"
+        },
+        "bubble": {
+          "speaker": "boy",
+          "text": "Hôm qua anh đến trễ để em đợi lâu, anh xin lỗi."
+        },
+        "chat": [],
+        "sticker": "",
+        "tip": "Gọi đúng tên lỗi, xin lỗi cụ thể, đừng tra khảo."
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Câu năm: hôm trước anh bảo đi phỏng vấn, kết quả sao rồi? Khi cô ấy nhớ những chi tiết nhỏ bạn kể, đó là tín hiệu xanh. Bạn đã có một chỗ trong đầu cô ấy rồi đấy.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "signal",
+        "point": 5,
+        "point_count": 5,
+        "point_title": "“Hôm trước anh bảo…”",
+        "setting": "sunset",
+        "boy": {
+          "pose": "stand",
+          "mood": "surprised"
+        },
+        "girl": {
+          "pose": "talk",
+          "mood": "happy"
+        },
+        "bubble": {
+          "speaker": "girl",
+          "text": "Hôm trước anh đi phỏng vấn, sao rồi?"
+        },
+        "chat": [],
+        "sticker": "Tín hiệu xanh",
+        "tip": ""
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Hãy đáp lại bằng sự đều đặn: hỏi han, giữ lời hứa, nhớ lại chuyện của cô ấy. Không cần thả thính hoa mỹ, chân thành và nhất quán mới làm con gái rung động lâu.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 5,
+        "point_count": 5,
+        "point_title": "“Hôm trước anh bảo…”",
+        "setting": "sunset",
+        "boy": {
+          "pose": "talk",
+          "mood": "happy"
+        },
+        "girl": {
+          "pose": "stand",
+          "mood": "love"
+        },
+        "bubble": null,
+        "chat": [],
+        "sticker": "Chân thành > thả thính",
+        "tip": "Đáp lại bằng sự đều đặn: hỏi han, giữ lời, nhớ chuyện của cô ấy."
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Nhưng nhớ nhé, mỗi cô gái mỗi khác, những tín hiệu này chỉ là gợi ý. Muốn chắc chắn thì cứ hỏi thẳng một cách nhẹ nhàng, và tôn trọng câu trả lời của cô ấy.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "tip",
+        "point": 0,
+        "point_count": 5,
+        "point_title": "",
+        "setting": "paper",
+        "boy": {
+          "pose": "think",
+          "mood": "neutral"
+        },
+        "girl": {
+          "pose": "wave",
+          "mood": "happy"
+        },
+        "bubble": null,
+        "chat": [],
+        "sticker": "",
+        "tip": "Tín hiệu chỉ là gợi ý. Muốn chắc, cứ hỏi thẳng, nhẹ nhàng."
+      }
+    },
+    {
+      "platform": "narrator",
+      "author_name": "",
+      "author_handle": "",
+      "card_content": "",
+      "likes_count": "",
+      "sentiment": "neutral",
+      "narration": "Còn bạn, đã từng trượt câu số mấy rồi? Bình luận cho chị biết, và theo dõi kênh để nghe thêm chuyện tâm lý tình yêu nha.",
+      "media_query": "",
+      "card": null,
+      "scene": {
+        "kind": "cta",
+        "point": 0,
+        "point_count": 5,
+        "point_title": "",
+        "setting": "paper",
+        "boy": {
+          "pose": "cheer",
+          "mood": "happy"
+        },
+        "girl": {
+          "pose": "wave",
+          "mood": "happy"
+        },
+        "bubble": null,
+        "chat": [],
+        "sticker": "",
+        "tip": "Bạn từng trượt câu số mấy?"
+      }
+    }
+  ]
+}

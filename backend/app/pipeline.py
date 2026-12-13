@@ -25,7 +25,7 @@ from app.config import (
     OUTPUTS_DIR,
     PUBLIC_DIR,
 )
-from app.schemas import Card, Overlay, Segment, Template, VideoProps, frames_for
+from app.schemas import Card, Overlay, Scene, Segment, Template, VideoProps, frames_for
 from app.services import remotion_bridge, scriptwriter, tts_engine
 from app.services.crawler import fetch_posts
 from app.services.media_fetcher import Media, MediaFetcher, fit_portrait
@@ -39,6 +39,7 @@ TEMPLATES: dict[str, str] = {
     "techcards": "Bản tin motion graphics: nền pastel, mỗi cảnh một tấm thẻ (chữ lớn, ảnh, gạch đầu dòng, VS, follow)",
     "social": "Radio Lofi: thẻ bài đăng kính mờ trên nền video lặp, phụ đề karaoke",
     "montage": "Mẹo tâm lý/tán tỉnh dạng list: ghép clip stock Pixabay toàn màn hình, phụ đề từng chữ, khung câu hỏi + khung chat trả lời",
+    "stickman": "Hoạt hình người que (list N câu): cặp nhân vật nam/nữ, mỗi ý một bối cảnh, khung chat, bong bóng thoại, lời khuyên",
 }
 DEFAULT_BG_VIDEO = "assets/bg_rain_cafe.mp4"
 FPS = 30
@@ -148,6 +149,7 @@ async def run_job(
                     overlay=Overlay(beat=part.beat, quote=part.quote, reply=part.reply, tags=part.tags[:2])
                     if template == "montage"
                     else None,
+                    scene=Scene.model_validate(part.scene.model_dump()) if part.scene else None,
                 )
             )
             log.info("segment %d/%d ready", n, len(script.segments))

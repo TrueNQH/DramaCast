@@ -33,6 +33,31 @@ export const overlaySchema = z.object({
   tags: z.array(z.string()),
 });
 
+// "stickman" template: the illustrated scene (narration is spoken over it).
+export const actorSchema = z.object({
+  pose: z.enum(["stand", "wave", "phone", "think", "talk", "shrug", "cheer", "slump", "point", "cross", "heart"]),
+  mood: z.enum(["happy", "neutral", "sad", "surprised", "shy", "annoyed", "love", "nervous"]),
+});
+
+export const lineSchema = z.object({
+  speaker: z.enum(["boy", "girl"]),
+  text: z.string(),
+});
+
+export const sceneSchema = z.object({
+  kind: z.enum(["hook", "signal", "tip", "cta"]),
+  point: z.number(),
+  pointCount: z.number(),
+  pointTitle: z.string(),
+  setting: z.enum(["paper", "bedroom", "cafe", "park", "street_night", "sunset"]),
+  boy: actorSchema.nullable().optional(),
+  girl: actorSchema.nullable().optional(),
+  bubble: lineSchema.nullable().optional(),
+  chat: z.array(lineSchema),
+  sticker: z.string(),
+  tip: z.string(),
+});
+
 export const segmentSchema = z.object({
   id: z.number(),
   platform: z.enum(["twitter", "reddit", "xiaohongshu", "youtube", "narrator"]),
@@ -51,11 +76,12 @@ export const segmentSchema = z.object({
   mediaDurationInSeconds: z.number().nullable().optional(),
   card: cardSchema.nullable().optional(),
   overlay: overlaySchema.nullable().optional(),
+  scene: sceneSchema.nullable().optional(),
 });
 
 export const videoPropsSchema = z.object({
   jobId: z.string(),
-  template: z.enum(["social", "news", "story", "techcards", "montage"]).default("social"),
+  template: z.enum(["social", "news", "story", "techcards", "montage", "stickman"]).default("social"),
   topicTitle: z.string(),
   topicHighlight: z.string().default(""),
   brandName: z.string().default("DRAMACAST"),
@@ -76,5 +102,8 @@ export const videoPropsSchema = z.object({
 export type Subtitle = z.infer<typeof subtitleSchema>;
 export type Card = z.infer<typeof cardSchema>;
 export type Overlay = z.infer<typeof overlaySchema>;
+export type Actor = z.infer<typeof actorSchema>;
+export type Line = z.infer<typeof lineSchema>;
+export type Scene = z.infer<typeof sceneSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 export type VideoProps = z.infer<typeof videoPropsSchema>;

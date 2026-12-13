@@ -9,12 +9,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Platform = Literal["twitter", "reddit", "xiaohongshu", "youtube", "narrator"]
 Sentiment = Literal["neutral", "drama", "healing"]
-Template = Literal["social", "news", "story", "techcards", "montage"]
+Template = Literal["social", "news", "story", "techcards", "montage", "stickman"]
 MediaType = Literal["image", "video"]
 CardType = Literal["hero", "media", "bullets", "versus", "quote", "cta"]
 Winner = Literal["left", "right", ""]
 # "montage" scene role: hook = title over the first clip, point = new list item (flash cut), cta = follow button.
 Beat = Literal["hook", "point", "normal", "cta"]
+# "stickman" template vocabulary (drawn in remotion-video/src/components/stickman/).
+SceneKind = Literal["hook", "signal", "tip", "cta"]
+Setting = Literal["paper", "bedroom", "cafe", "park", "street_night", "sunset"]
+Pose = Literal["stand", "wave", "phone", "think", "talk", "shrug", "cheer", "slump", "point", "cross", "heart"]
+Mood = Literal["happy", "neutral", "sad", "surprised", "shy", "annoyed", "love", "nervous"]
+Speaker = Literal["boy", "girl"]
 
 
 class CamelModel(BaseModel):
@@ -55,6 +61,32 @@ class Overlay(CamelModel):
     tags: list[str] = Field(default_factory=list)  # tilted reaction words, e.g. "Nhạt nhẽo?"
 
 
+class Actor(CamelModel):
+    pose: Pose = "stand"
+    mood: Mood = "neutral"
+
+
+class Line(CamelModel):
+    speaker: Speaker
+    text: str
+
+
+class Scene(CamelModel):
+    """'stickman' template: what the illustrated scene shows (the narration is spoken over it)."""
+
+    kind: SceneKind = "signal"
+    point: int = 0  # 1..pointCount for list items, 0 for intro/outro
+    point_count: int = Field(5, alias="pointCount")
+    point_title: str = Field("", alias="pointTitle")  # banner under the "CÂU n/5" pill
+    setting: Setting = "paper"
+    boy: Optional[Actor] = None
+    girl: Optional[Actor] = None
+    bubble: Optional[Line] = None  # speech bubble over the speaker
+    chat: list[Line] = Field(default_factory=list)  # phone chat mockup, shown message by message
+    sticker: str = ""  # tilted label
+    tip: str = ""  # "NÊN LÀM" advice card
+
+
 class Segment(CamelModel):
     id: int
     platform: Platform = "narrator"
@@ -73,6 +105,7 @@ class Segment(CamelModel):
     media_duration_in_seconds: Optional[float] = Field(None, alias="mediaDurationInSeconds")
     card: Optional[Card] = None
     overlay: Optional[Overlay] = None
+    scene: Optional[Scene] = None
 
 
 class VideoProps(CamelModel):

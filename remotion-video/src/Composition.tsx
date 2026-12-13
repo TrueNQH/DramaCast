@@ -6,6 +6,7 @@ import { SocialCard } from "./components/SocialCard";
 import { SubtitleTrack } from "./components/SubtitleTrack";
 import { MontageComposition } from "./MontageComposition";
 import { NewsComposition } from "./NewsComposition";
+import { StickmanComposition } from "./StickmanComposition";
 import { StoryComposition } from "./StoryComposition";
 import { TechCardsComposition } from "./TechCardsComposition";
 import { VideoProps } from "./types/schema";
@@ -20,6 +21,8 @@ export const DramaCastComposition: React.FC<VideoProps> = (props) => {
       return <TechCardsComposition {...props} />;
     case "montage":
       return <MontageComposition {...props} />;
+    case "stickman":
+      return <StickmanComposition {...props} />;
     default:
       return <SocialComposition {...props} />;
   }
