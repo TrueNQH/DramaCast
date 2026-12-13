@@ -2,11 +2,31 @@
 
 Tạo video dọc 9:16 tự động: crawl bài đăng -> LLM viết kịch bản hài/cà khịa -> Gemini TTS (dự phòng edge-tts) đọc tiếng Việt -> Remotion render MP4.
 
-Bốn template (chọn bằng `--template`, hoặc bỏ trống để hiện menu chọn khi chạy; API: `GET /templates`):
+## Video demo (output thực tế)
+
+Hai video dưới đây do pipeline tự tạo từ một dòng chủ đề: LLM viết kịch bản, Gemini TTS đọc, Remotion render. Bấm vào ảnh để mở video.
+
+**`montage`**: "3 câu crush hỏi để thử bạn: đáp sai là mất điểm ngay!" (91 giây, 1080x1920, clip stock Pixabay)
+
+[![Demo template montage](docs/demo/montage.jpg)](outputs/abb41db82c.mp4)
+
+Kịch bản: [`abb41db82c_script.json`](outputs/abb41db82c_script.json) · Nguồn clip: [`abb41db82c_credits.txt`](outputs/abb41db82c_credits.txt)
+
+**`stickman`**: "5 câu con gái hay nói, nhưng ý thật lại khác" (131 giây, 1080x1920, hoạt hình vẽ bằng SVG)
+
+[![Demo template stickman](docs/demo/stickman.jpg)](outputs/296ddfbe11.mp4)
+
+Kịch bản: [`296ddfbe11_script.json`](outputs/296ddfbe11_script.json) · Nguồn nhạc: [`296ddfbe11_credits.txt`](outputs/296ddfbe11_credits.txt)
+
+## Template
+
+Sáu template (chọn bằng `--template`, hoặc bỏ trống để hiện menu chọn khi chạy; API: `GET /templates`):
 - `news`: tin tức giải thích — B-roll (Pixabay / Openverse / thư mục local) phía trên, khung màu thương hiệu chứa phụ đề phía dưới, thẻ tiêu đề mở đầu.
 - `story`: đọc truyện Threads — nền gameplay (clip trong `remotion-video/public/assets/gameplay/`, hoặc clip "satisfying" từ Pixabay), thẻ bài đăng mở đầu, các đoạn truyện ngôi thứ nhất hiện dần theo lời đọc.
 - `techcards`: bản tin motion graphics — nền pastel, mỗi cảnh một tấm thẻ (chữ lớn, ảnh minh hoạ, gạch đầu dòng, so sánh VS, trích dẫn, thẻ theo dõi kênh cuối video).
 - `social`: radio Lofi — thẻ bài đăng glassmorphism trên nền video lặp.
+- `montage`: mẹo tâm lý/tán tỉnh dạng "list N tình huống" — ghép clip stock Pixabay toàn màn hình, đổi cảnh mỗi 2-5 giây, phụ đề hiện từng chữ, khung trích dẫn câu cô gái hỏi, khung chat hồng cho câu chàng trai đáp, nút theo dõi cuối video, giọng nam. Viết thẳng từ chủ đề, không cần crawl: `python -m app.pipeline --template montage --topic "..."`.
+- `stickman`: hoạt hình người que kiểu "list N câu" (phong cách B2 Colorful Hand-Drawn của [stickman-video-director](https://github.com/kaomei/stickman-video-director), MIT) — cặp nhân vật nam/nữ vẽ bằng SVG, mỗi ý một bối cảnh (phòng ngủ, quán cà phê, công viên, phố đêm, sân thượng hoàng hôn), khung chat điện thoại, bong bóng thoại, sticker, thẻ "Nên làm", thẻ CTA chọn câu số mấy. Giọng đọc chỉnh bằng `GEMINI_TTS_VOICE` / `GEMINI_TTS_STYLE`.
 
 ## Cài đặt (Windows)
 
